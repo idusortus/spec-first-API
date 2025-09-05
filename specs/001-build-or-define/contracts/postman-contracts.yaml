@@ -1,0 +1,387 @@
+openapi: 3.1.0
+info:
+  title: Postman Integration API
+  version: 1.0.0
+  description: API contracts for Postman collection generation and management
+  x-business-purpose: Enable automated generation and management of Postman collections from OpenAPI specifications
+  x-user-personas:
+    - Development teams
+    - Test automation systems
+    - CI/CD pipelines
+  x-integration-patterns: Direct integration with Postman API and local collection management
+
+paths:
+  /postman/collections/generate:
+    post:
+      summary: Generate Postman collection from OpenAPI spec
+      description: Create a hierarchical Postman collection with tests from an OpenAPI specification
+      operationId: generatePostmanCollection
+      tags: [Postman, Generation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionGenerationRequest'
+            example:
+              specificationUrl: "https://api.example.com/openapi.yaml"
+              collectionName: "E-commerce API"
+              organizationStrategy: "functional-areas"
+              includeTests: true
+              environments: ["development", "staging", "production"]
+      responses:
+        '201':
+          description: Collection generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostmanCollection'
+        '400':
+          description: Invalid OpenAPI specification or generation parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /postman/collections/{collectionId}/tests:
+    post:
+      summary: Generate test suite for collection
+      description: Add comprehensive tests to existing Postman collection
+      operationId: generateCollectionTests
+      tags: [Postman, Testing]
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Postman collection identifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestGenerationRequest'
+      responses:
+        '200':
+          description: Tests generated and added to collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSuite'
+
+  /postman/environments:
+    post:
+      summary: Create environment configuration
+      description: Generate Postman environment with variables for specific deployment target
+      operationId: createEnvironment
+      tags: [Postman, Environments]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvironmentRequest'
+            example:
+              name: "Development Environment"
+              baseUrl: "https://api-dev.example.com"
+              environment: "development"
+              variables:
+                apiKey: "{{DEV_API_KEY}}"
+                timeout: "5000"
+      responses:
+        '201':
+          description: Environment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostmanEnvironment'
+
+  /postman/collections/{collectionId}/validate:
+    post:
+      summary: Validate collection against OpenAPI specification
+      description: Ensure Postman collection accurately represents OpenAPI specification
+      operationId: validateCollection
+      tags: [Postman, Validation]
+      parameters:
+        - name: collectionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                specificationUrl:
+                  type: string
+                  format: uri
+                  description: URL to OpenAPI specification for validation
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResult'
+
+components:
+  schemas:
+    CollectionGenerationRequest:
+      type: object
+      required: [specificationUrl, collectionName]
+      properties:
+        specificationUrl:
+          type: string
+          format: uri
+          description: URL or path to OpenAPI specification
+        collectionName:
+          type: string
+          description: Name for generated Postman collection
+        organizationStrategy:
+          type: string
+          enum: [functional-areas, endpoints, tags]
+          default: functional-areas
+          description: How to organize collection structure
+        includeTests:
+          type: boolean
+          default: true
+          description: Whether to generate automated tests
+        environments:
+          type: array
+          items:
+            type: string
+          description: Environments to create configurations for
+        testCoverage:
+          type: object
+          properties:
+            statusCodes:
+              type: boolean
+              default: true
+            responseSchemas:
+              type: boolean
+              default: true
+            businessRules:
+              type: boolean
+              default: false
+
+    PostmanCollection:
+      type: object
+      required: [id, name, schema]
+      properties:
+        id:
+          type: string
+          description: Unique collection identifier
+        name:
+          type: string
+          description: Collection name
+        schema:
+          type: string
+          description: Postman collection schema version
+        info:
+          type: object
+          properties:
+            name:
+              type: string
+            description:
+              type: string
+            version:
+              type: string
+        item:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionItem'
+        auth:
+          type: object
+          description: Collection-level authentication configuration
+        event:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionEvent'
+
+    CollectionItem:
+      type: object
+      properties:
+        name:
+          type: string
+        item:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionItem'
+        request:
+          type: object
+          description: HTTP request configuration
+        event:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionEvent'
+
+    CollectionEvent:
+      type: object
+      properties:
+        listen:
+          type: string
+          enum: [prerequest, test]
+        script:
+          type: object
+          properties:
+            type:
+              type: string
+              default: text/javascript
+            exec:
+              type: array
+              items:
+                type: string
+
+    TestGenerationRequest:
+      type: object
+      properties:
+        testTypes:
+          type: array
+          items:
+            type: string
+            enum: [status-codes, response-schema, authentication, business-rules]
+        coverage:
+          type: object
+          properties:
+            successPaths:
+              type: boolean
+              default: true
+            errorPaths:
+              type: boolean
+              default: true
+            edgeCases:
+              type: boolean
+              default: false
+
+    TestSuite:
+      type: object
+      properties:
+        collectionId:
+          type: string
+        testsGenerated:
+          type: integer
+        testCategories:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+              count:
+                type: integer
+              coverage:
+                type: number
+                minimum: 0
+                maximum: 100
+
+    EnvironmentRequest:
+      type: object
+      required: [name, environment]
+      properties:
+        name:
+          type: string
+          description: Environment display name
+        environment:
+          type: string
+          enum: [development, staging, production, testing]
+          description: Environment type
+        baseUrl:
+          type: string
+          format: uri
+          description: Base API URL for this environment
+        variables:
+          type: object
+          additionalProperties:
+            type: string
+          description: Environment-specific variables
+
+    PostmanEnvironment:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        values:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+              enabled:
+                type: boolean
+                default: true
+
+    ValidationResult:
+      type: object
+      required: [valid, coverage]
+      properties:
+        valid:
+          type: boolean
+          description: Overall validation status
+        coverage:
+          type: object
+          properties:
+            endpoints:
+              type: number
+              description: Percentage of OpenAPI endpoints covered
+            methods:
+              type: number
+              description: Percentage of HTTP methods covered
+            schemas:
+              type: number
+              description: Percentage of response schemas tested
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              severity:
+                type: string
+                enum: [error, warning, info]
+              message:
+                type: string
+              endpoint:
+                type: string
+              suggestion:
+                type: string
+
+    ValidationError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid-spec, generation-failed, validation-error]
+        message:
+          type: string
+        details:
+          type: object
+          properties:
+            specificationErrors:
+              type: array
+              items:
+                type: string
+            generationErrors:
+              type: array
+              items:
+                type: string
+
+tags:
+  - name: Postman
+    description: Postman collection operations
+  - name: Generation
+    description: Collection and test generation
+  - name: Testing
+    description: Test suite management
+  - name: Environments
+    description: Environment configuration
+  - name: Validation
+    description: Collection validation services

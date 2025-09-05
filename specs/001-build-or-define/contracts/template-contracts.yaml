@@ -1,0 +1,242 @@
+openapi: 3.1.0
+info:
+  title: Template Management API
+  version: 1.0.0
+  description: API contracts for managing OpenAPI planning framework templates
+  x-business-purpose: Enable programmatic access to framework templates for automation and tooling
+  x-user-personas: 
+    - Framework maintainers
+    - CI/CD systems
+    - Development tools
+  x-integration-patterns: File-based template system with validation pipelines
+
+paths:
+  /templates:
+    get:
+      summary: List available templates
+      description: Retrieve all available templates in the framework
+      operationId: listTemplates
+      tags: [Templates]
+      responses:
+        '200':
+          description: List of available templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TemplateInfo'
+              example:
+                templates:
+                  - id: "openapi-template"
+                    name: "OpenAPI Specification Template"
+                    version: "1.0.0"
+                    category: "specification"
+                    description: "Base template for OpenAPI 3.x specifications"
+                  - id: "postman-collection-template"
+                    name: "Postman Collection Template"
+                    version: "1.0.0"
+                    category: "testing"
+                    description: "Hierarchical Postman collection structure"
+
+  /templates/{templateId}:
+    get:
+      summary: Get template details
+      description: Retrieve specific template with content and metadata
+      operationId: getTemplate
+      tags: [Templates]
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "openapi-template"
+      responses:
+        '200':
+          description: Template details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    put:
+      summary: Update template
+      description: Update existing template with new content or metadata
+      operationId: updateTemplate
+      tags: [Templates]
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateUpdate'
+      responses:
+        '200':
+          description: Template updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Template'
+        '400':
+          description: Invalid template content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+
+  /templates/{templateId}/validate:
+    post:
+      summary: Validate template
+      description: Validate template syntax, structure, and constitution compliance
+      operationId: validateTemplate
+      tags: [Templates, Validation]
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Validation results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResult'
+
+components:
+  schemas:
+    TemplateInfo:
+      type: object
+      required: [id, name, version, category]
+      properties:
+        id:
+          type: string
+          description: Unique template identifier
+        name:
+          type: string
+          description: Human-readable template name
+        version:
+          type: string
+          description: Template version following semantic versioning
+        category:
+          type: string
+          enum: [specification, testing, planning, validation, documentation]
+          description: Template functional category
+        description:
+          type: string
+          description: Template purpose and usage description
+        tags:
+          type: array
+          items:
+            type: string
+          description: Descriptive tags for template discovery
+
+    Template:
+      allOf:
+        - $ref: '#/components/schemas/TemplateInfo'
+        - type: object
+          required: [content, metadata]
+          properties:
+            content:
+              type: string
+              description: Template content (YAML, JSON, or Markdown)
+            metadata:
+              type: object
+              properties:
+                created:
+                  type: string
+                  format: date-time
+                updated:
+                  type: string
+                  format: date-time
+                author:
+                  type: string
+                dependencies:
+                  type: array
+                  items:
+                    type: string
+                  description: Other template IDs this template depends on
+
+    TemplateUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        content:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    ValidationResult:
+      type: object
+      required: [valid, results]
+      properties:
+        valid:
+          type: boolean
+          description: Overall validation status
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              check:
+                type: string
+                description: Name of validation check
+              status:
+                type: string
+                enum: [pass, fail, warning]
+              message:
+                type: string
+                description: Detailed validation message
+              line:
+                type: integer
+                description: Line number for file-based validations
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            validationResults:
+              $ref: '#/components/schemas/ValidationResult'
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Error code
+        message:
+          type: string
+          description: Human-readable error message
+        details:
+          type: object
+          description: Additional error context
+
+tags:
+  - name: Templates
+    description: Template management operations
+  - name: Validation
+    description: Template validation services
