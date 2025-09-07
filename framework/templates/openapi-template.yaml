@@ -1,0 +1,585 @@
+openapi: 3.1.0
+info:
+  title: "[API_NAME] - OpenAPI Specification"
+  description: |
+    **Constitutional Compliance**: This specification follows OpenAPI-First Design principles.
+    
+    [DESCRIPTION_PLACEHOLDER]
+    
+    ## Purpose
+    [PURPOSE_PLACEHOLDER]
+    
+    ## Business Context
+    [BUSINESS_CONTEXT_PLACEHOLDER]
+    
+    ## Key Features
+    [KEY_FEATURES_PLACEHOLDER]
+  version: "1.0.0"
+  contact:
+    name: "[CONTACT_NAME]"
+    email: "[CONTACT_EMAIL]"
+    url: "[CONTACT_URL]"
+  license:
+    name: "[LICENSE_NAME]"
+    url: "[LICENSE_URL]"
+  
+servers:
+  - url: "https://api.example.com/v1"
+    description: "Production server"
+  - url: "https://staging-api.example.com/v1"
+    description: "Staging server"
+  - url: "https://dev-api.example.com/v1"
+    description: "Development server"
+
+# Security Schemes (Constitutional Requirement: Document Security)
+security:
+  - ApiKeyAuth: []
+  - BearerAuth: []
+
+components:
+  # Security Definitions
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: "API Key authentication"
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "JWT Bearer token authentication"
+  
+  # Reusable Schemas (Constitutional Requirement: Structured Data Models)
+  schemas:
+    # Common Response Patterns
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - timestamp
+      properties:
+        error:
+          type: string
+          description: "Error code"
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: "Human-readable error message"
+          example: "The request data is invalid"
+        details:
+          type: object
+          description: "Additional error details"
+          additionalProperties: true
+        timestamp:
+          type: string
+          format: date-time
+          description: "When the error occurred"
+          example: "2024-01-15T10:30:00Z"
+        requestId:
+          type: string
+          description: "Unique request identifier for tracking"
+          example: "req_123456789"
+    
+    SuccessResponse:
+      type: object
+      required:
+        - success
+        - data
+        - timestamp
+      properties:
+        success:
+          type: boolean
+          description: "Operation success indicator"
+          example: true
+        data:
+          type: object
+          description: "Response payload"
+          additionalProperties: true
+        timestamp:
+          type: string
+          format: date-time
+          description: "Response timestamp"
+          example: "2024-01-15T10:30:00Z"
+        requestId:
+          type: string
+          description: "Unique request identifier"
+          example: "req_123456789"
+    
+    PaginatedResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+          description: "Array of data items"
+        pagination:
+          $ref: "#/components/schemas/PaginationMeta"
+    
+    PaginationMeta:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          description: "Current page number"
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: "Items per page"
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          description: "Total number of items"
+          example: 150
+        totalPages:
+          type: integer
+          minimum: 0
+          description: "Total number of pages"
+          example: 8
+        hasNext:
+          type: boolean
+          description: "Whether there are more pages"
+          example: true
+        hasPrevious:
+          type: boolean
+          description: "Whether there are previous pages"
+          example: false
+    
+    # Entity Placeholder (Replace with actual entities)
+    [ENTITY_NAME]:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          description: "Unique identifier"
+          example: "[ENTITY_ID_EXAMPLE]"
+        name:
+          type: string
+          description: "Entity name"
+          example: "[ENTITY_NAME_EXAMPLE]"
+        description:
+          type: string
+          description: "Entity description"
+          example: "[ENTITY_DESCRIPTION_EXAMPLE]"
+        status:
+          type: string
+          enum: ["active", "inactive", "pending"]
+          description: "Entity status"
+          example: "active"
+        createdAt:
+          type: string
+          format: date-time
+          description: "Creation timestamp"
+          example: "2024-01-15T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          description: "Last update timestamp"
+          example: "2024-01-15T10:30:00Z"
+  
+  # Reusable Parameters
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: "Page number for pagination"
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+        example: 1
+    
+    LimitParam:
+      name: limit
+      in: query
+      description: "Number of items per page"
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+    
+    SortParam:
+      name: sort
+      in: query
+      description: "Sort field and direction (field:asc|desc)"
+      required: false
+      schema:
+        type: string
+        pattern: "^[a-zA-Z_][a-zA-Z0-9_]*:(asc|desc)$"
+        example: "name:asc"
+    
+    FilterParam:
+      name: filter
+      in: query
+      description: "Filter criteria"
+      required: false
+      schema:
+        type: string
+        example: "status:active"
+
+  # Reusable Responses
+  responses:
+    BadRequest:
+      description: "Bad Request - Invalid input"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "BAD_REQUEST"
+            message: "The request is malformed or contains invalid data"
+            timestamp: "2024-01-15T10:30:00Z"
+            requestId: "req_123456789"
+    
+    Unauthorized:
+      description: "Unauthorized - Authentication required"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "UNAUTHORIZED"
+            message: "Authentication credentials are required"
+            timestamp: "2024-01-15T10:30:00Z"
+            requestId: "req_123456789"
+    
+    Forbidden:
+      description: "Forbidden - Insufficient permissions"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "FORBIDDEN"
+            message: "You do not have permission to access this resource"
+            timestamp: "2024-01-15T10:30:00Z"
+            requestId: "req_123456789"
+    
+    NotFound:
+      description: "Not Found - Resource does not exist"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "NOT_FOUND"
+            message: "The requested resource was not found"
+            timestamp: "2024-01-15T10:30:00Z"
+            requestId: "req_123456789"
+    
+    InternalServerError:
+      description: "Internal Server Error"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "INTERNAL_ERROR"
+            message: "An unexpected error occurred"
+            timestamp: "2024-01-15T10:30:00Z"
+            requestId: "req_123456789"
+
+# API Paths (Constitutional Requirement: RESTful Design)
+paths:
+  # Health Check Endpoint (Constitutional Requirement: Monitoring)
+  /health:
+    get:
+      tags:
+        - "System"
+      summary: "Health check endpoint"
+      description: "Returns the health status of the API"
+      operationId: "getHealth"
+      responses:
+        "200":
+          description: "API is healthy"
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - timestamp
+                properties:
+                  status:
+                    type: string
+                    enum: ["healthy", "unhealthy"]
+                    example: "healthy"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2024-01-15T10:30:00Z"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  environment:
+                    type: string
+                    example: "production"
+        "503":
+          $ref: "#/components/responses/InternalServerError"
+  
+  # Entity Collection Endpoints (Replace [ENTITY_PATH] with actual path)
+  /[ENTITY_PATH]:
+    get:
+      tags:
+        - "[ENTITY_TAG]"
+      summary: "List [ENTITY_NAME] items"
+      description: "Retrieve a paginated list of [ENTITY_NAME] items"
+      operationId: "list[ENTITY_NAME]"
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/SortParam"
+        - $ref: "#/components/parameters/FilterParam"
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedResponse"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/[ENTITY_NAME]"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    
+    post:
+      tags:
+        - "[ENTITY_TAG]"
+      summary: "Create a new [ENTITY_NAME]"
+      description: "Create a new [ENTITY_NAME] item"
+      operationId: "create[ENTITY_NAME]"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  description: "[ENTITY_NAME] name"
+                  example: "[ENTITY_NAME_EXAMPLE]"
+                description:
+                  type: string
+                  description: "[ENTITY_NAME] description"
+                  example: "[ENTITY_DESCRIPTION_EXAMPLE]"
+      responses:
+        "201":
+          description: "Successfully created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+              example:
+                success: true
+                data:
+                  id: "[ENTITY_ID_EXAMPLE]"
+                  name: "[ENTITY_NAME_EXAMPLE]"
+                  description: "[ENTITY_DESCRIPTION_EXAMPLE]"
+                  status: "active"
+                  createdAt: "2024-01-15T10:30:00Z"
+                  updatedAt: "2024-01-15T10:30:00Z"
+                timestamp: "2024-01-15T10:30:00Z"
+                requestId: "req_123456789"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  
+  # Entity Item Endpoints
+  /[ENTITY_PATH]/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: "[ENTITY_NAME] identifier"
+        schema:
+          type: string
+          example: "[ENTITY_ID_EXAMPLE]"
+    
+    get:
+      tags:
+        - "[ENTITY_TAG]"
+      summary: "Get [ENTITY_NAME] by ID"
+      description: "Retrieve a specific [ENTITY_NAME] by its identifier"
+      operationId: "get[ENTITY_NAME]ById"
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SuccessResponse"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/[ENTITY_NAME]"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    
+    put:
+      tags:
+        - "[ENTITY_TAG]"
+      summary: "Update [ENTITY_NAME]"
+      description: "Update an existing [ENTITY_NAME] item"
+      operationId: "update[ENTITY_NAME]"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: "[ENTITY_NAME] name"
+                  example: "[ENTITY_NAME_EXAMPLE]"
+                description:
+                  type: string
+                  description: "[ENTITY_NAME] description"
+                  example: "[ENTITY_DESCRIPTION_EXAMPLE]"
+                status:
+                  type: string
+                  enum: ["active", "inactive", "pending"]
+                  description: "[ENTITY_NAME] status"
+                  example: "active"
+      responses:
+        "200":
+          description: "Successfully updated"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    
+    delete:
+      tags:
+        - "[ENTITY_TAG]"
+      summary: "Delete [ENTITY_NAME]"
+      description: "Delete an existing [ENTITY_NAME] item"
+      operationId: "delete[ENTITY_NAME]"
+      responses:
+        "204":
+          description: "Successfully deleted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# Tags for API organization
+tags:
+  - name: "System"
+    description: "System-level operations and health checks"
+  - name: "[ENTITY_TAG]"
+    description: "[ENTITY_DESCRIPTION]"
+
+# Constitutional Metadata
+x-constitutional-compliance:
+  openapi-first-design: true
+  postman-integration: "See companion Postman collection"
+  structured-planning: "Follows framework planning canvas"
+  version-control: "API versioning in URL path"
+  documentation-standards: "Complete descriptions and examples"
+
+# Template Usage Instructions
+x-template-instructions: |
+  ## Customization Guide
+  
+  Replace the following placeholders with your actual API details:
+  
+  ### Basic Information
+  - [API_NAME]: Your API name
+  - [DESCRIPTION_PLACEHOLDER]: Detailed API description
+  - [PURPOSE_PLACEHOLDER]: API purpose and goals
+  - [BUSINESS_CONTEXT_PLACEHOLDER]: Business context and use cases
+  - [KEY_FEATURES_PLACEHOLDER]: List of key features
+  
+  ### Contact Information
+  - [CONTACT_NAME]: API maintainer name
+  - [CONTACT_EMAIL]: Contact email address
+  - [CONTACT_URL]: Contact URL or documentation site
+  - [LICENSE_NAME]: License name (e.g., MIT, Apache 2.0)
+  - [LICENSE_URL]: License URL
+  
+  ### Entity Customization
+  - [ENTITY_NAME]: Replace with your actual entity (e.g., User, Product, Order)
+  - [ENTITY_PATH]: Replace with your API path (e.g., users, products, orders)
+  - [ENTITY_TAG]: Replace with your tag name for grouping
+  - [ENTITY_DESCRIPTION]: Replace with entity description
+  - [ENTITY_ID_EXAMPLE]: Replace with example ID
+  - [ENTITY_NAME_EXAMPLE]: Replace with example name
+  - [ENTITY_DESCRIPTION_EXAMPLE]: Replace with example description
+  
+  ### Additional Steps
+  1. Add more entities by duplicating the entity sections
+  2. Customize security schemes as needed
+  3. Add business-specific response patterns
+  4. Update server URLs to match your environment
+  5. Add additional query parameters as needed
+  6. Customize error codes and messages
+  7. Add webhook definitions if applicable
+  
+  ### Constitutional Compliance Checklist
+  - ✅ OpenAPI 3.1.0 format used
+  - ✅ Complete descriptions provided
+  - ✅ Examples included for all schemas
+  - ✅ Security schemes defined
+  - ✅ Error responses standardized
+  - ✅ RESTful patterns followed
+  - ✅ Pagination implemented
+  - ✅ Health check endpoint included

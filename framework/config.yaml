@@ -1,0 +1,71 @@
+# OpenAPI Planning Framework Configuration
+
+# Framework Metadata
+framework:
+  name: "OpenAPI Planning Framework"
+  version: "1.0.0"
+  description: "Constitutional framework for OpenAPI-first development with Postman integration"
+  
+# Constitutional Compliance
+constitution:
+  principles:
+    - name: "OpenAPI-First Design"
+      required: true
+      non_negotiable: true
+    - name: "Postman Integration & Validation"
+      required: true
+    - name: "Structured Planning & Documentation"
+      required: true
+    - name: "Version Control & Change Management"
+      required: true
+    - name: "Documentation Standards & Style"
+      required: true
+
+# Template Configuration
+templates:
+  openapi:
+    version: "3.1.0"
+    format: "yaml"
+    validation: true
+  postman:
+    schema_version: "v2.1.0"
+    format: "json"
+    validation: true
+  
+# Validation Settings
+validation:
+  openapi:
+    strict_mode: true
+    check_examples: true
+    check_descriptions: true
+  postman:
+    check_tests: true
+    check_environments: true
+    check_documentation: true
+  constitution:
+    required_sections: true
+    compliance_gates: true
+
+# Documentation Standards
+documentation:
+  format: "markdown"
+  style_guide: "constitutional"
+  required_sections:
+    - "Purpose"
+    - "Requirements"
+    - "Examples"
+    - "Validation"
+
+# Directory Structure
+paths:
+  templates: "./templates"
+  examples: "./examples"
+  validation: "./validation"
+  docs: "./docs"
+
+# Quality Assurance
+qa:
+  coverage_threshold: 90
+  validation_required: true
+  review_checklist: true
+  constitutional_compliance: true

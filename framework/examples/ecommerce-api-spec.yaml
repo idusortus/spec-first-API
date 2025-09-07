@@ -1,0 +1,1845 @@
+openapi: 3.1.0
+info:
+  title: E-commerce API
+  description: |
+    # E-commerce API Specification
+    
+    **Constitutional Compliance**: This API specification follows OpenAPI-First Design principles.
+    
+    A comprehensive RESTful API for an e-commerce platform providing endpoints for:
+    - **Product Management**: Catalog browsing, search, and management
+    - **Order Processing**: Shopping cart, checkout, and order tracking
+    - **Customer Management**: User accounts, profiles, and authentication
+    - **Inventory Management**: Stock tracking and availability
+    - **Payment Processing**: Secure payment handling and transaction management
+    
+    ## Framework Compliance
+    
+    This specification demonstrates adherence to all constitutional principles:
+    
+    1. **OpenAPI-First Design** ✅ - Complete OpenAPI 3.1.0 specification
+    2. **Postman Integration** ✅ - Designed for comprehensive Postman testing
+    3. **Structured Planning** ✅ - Based on planning canvas template
+    4. **Version Control** ✅ - Tracked in Git with semantic versioning
+    5. **Documentation Standards** ✅ - Comprehensive documentation with examples
+    
+    ## Business Context
+    
+    This API serves a modern e-commerce platform supporting:
+    - **B2C Retail**: Direct consumer sales with cart and checkout
+    - **Inventory Management**: Real-time stock tracking and management
+    - **Multi-Channel**: Support for web, mobile, and partner integrations
+    - **Global Operations**: Multi-currency and international shipping
+    
+    ## API Architecture
+    
+    - **REST Architecture**: Resource-based URL design
+    - **JSON Communication**: All requests and responses in JSON
+    - **OAuth 2.0 Authentication**: Secure token-based authentication
+    - **Rate Limiting**: Protection against abuse and overuse
+    - **Versioning**: URL-based versioning strategy
+    
+  version: "1.0.0"
+  contact:
+    name: E-commerce API Team
+    email: api-support@ecommerce-example.com
+    url: https://docs.ecommerce-example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: https://ecommerce-example.com/terms
+
+servers:
+  - url: https://api.ecommerce-example.com/v1
+    description: Production server
+  - url: https://staging-api.ecommerce-example.com/v1
+    description: Staging server
+  - url: https://dev-api.ecommerce-example.com/v1
+    description: Development server
+  - url: http://localhost:3000/v1
+    description: Local development server
+
+security:
+  - OAuth2: []
+  - ApiKeyAuth: []
+
+tags:
+  - name: Authentication
+    description: User authentication and authorization
+  - name: Products
+    description: Product catalog management
+  - name: Categories
+    description: Product category management
+  - name: Cart
+    description: Shopping cart operations
+  - name: Orders
+    description: Order processing and management
+  - name: Customers
+    description: Customer account management
+  - name: Inventory
+    description: Stock and inventory management
+  - name: Payments
+    description: Payment processing
+  - name: Reviews
+    description: Product reviews and ratings
+  - name: Shipping
+    description: Shipping and delivery management
+
+paths:
+  # Authentication Endpoints
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: User login
+      description: |
+        Authenticate user credentials and return access token.
+        
+        **Constitutional Compliance**: Follows security best practices.
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              customer_login:
+                summary: Customer login
+                value:
+                  email: customer@example.com
+                  password: securePassword123
+              admin_login:
+                summary: Admin login
+                value:
+                  email: admin@example.com
+                  password: adminPassword456
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              examples:
+                success:
+                  summary: Successful login
+                  value:
+                    access_token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                    token_type: Bearer
+                    expires_in: 3600
+                    refresh_token: def50200a1b2c3d4e5f6...
+                    user:
+                      id: 12345
+                      email: customer@example.com
+                      role: customer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Authentication
+      summary: Refresh access token
+      description: Get a new access token using refresh token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Product Endpoints
+  /products:
+    get:
+      tags:
+        - Products
+      summary: List products
+      description: |
+        Retrieve a paginated list of products with optional filtering and sorting.
+        
+        **Business Use Cases**:
+        - Product catalog browsing
+        - Search results display
+        - Category page listings
+        - Promotional product displays
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - $ref: '#/components/parameters/SortParam'
+        - name: category
+          in: query
+          description: Filter by category ID
+          schema:
+            type: string
+            example: "electronics"
+        - name: min_price
+          in: query
+          description: Minimum price filter
+          schema:
+            type: number
+            format: float
+            minimum: 0
+            example: 10.00
+        - name: max_price
+          in: query
+          description: Maximum price filter
+          schema:
+            type: number
+            format: float
+            minimum: 0
+            example: 500.00
+        - name: search
+          in: query
+          description: Search term for product name or description
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+            example: "wireless headphones"
+        - name: in_stock
+          in: query
+          description: Filter by stock availability
+          schema:
+            type: boolean
+            example: true
+      responses:
+        '200':
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+              examples:
+                electronics:
+                  summary: Electronics products
+                  value:
+                    data:
+                      - id: "prod_001"
+                        name: "Wireless Bluetooth Headphones"
+                        description: "High-quality wireless headphones with noise cancellation"
+                        price: 299.99
+                        currency: "USD"
+                        category_id: "electronics"
+                        category_name: "Electronics"
+                        stock_quantity: 45
+                        images:
+                          - url: "https://cdn.example.com/products/headphones-1.jpg"
+                            alt: "Front view of wireless headphones"
+                        rating: 4.5
+                        review_count: 128
+                    pagination:
+                      page: 1
+                      limit: 20
+                      total: 150
+                      has_next: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Products
+      summary: Create product
+      description: Create a new product (Admin only)
+      operationId: createProduct
+      security:
+        - OAuth2: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+            examples:
+              new_product:
+                summary: New product creation
+                value:
+                  name: "Smart Fitness Watch"
+                  description: "Advanced fitness tracker with heart rate monitoring"
+                  price: 199.99
+                  currency: "USD"
+                  category_id: "electronics"
+                  stock_quantity: 100
+                  sku: "SFW-001"
+                  weight: 0.05
+                  dimensions:
+                    length: 4.5
+                    width: 3.8
+                    height: 1.2
+                  tags: ["fitness", "wearable", "smart"]
+      responses:
+        '201':
+          description: Product created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /products/{productId}:
+    get:
+      tags:
+        - Products
+      summary: Get product details
+      description: |
+        Retrieve detailed information about a specific product.
+        
+        **Performance Note**: This endpoint is optimized for fast response times.
+      operationId: getProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      responses:
+        '200':
+          description: Product details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+              examples:
+                smartphone:
+                  summary: Smartphone product detail
+                  value:
+                    id: "prod_002"
+                    name: "Premium Smartphone X"
+                    description: "Latest smartphone with advanced camera and 5G connectivity"
+                    price: 899.99
+                    currency: "USD"
+                    category_id: "electronics"
+                    category_name: "Electronics"
+                    stock_quantity: 25
+                    sku: "PSX-128-BLK"
+                    weight: 0.18
+                    dimensions:
+                      length: 15.7
+                      width: 7.6
+                      height: 0.8
+                    images:
+                      - url: "https://cdn.example.com/products/smartphone-front.jpg"
+                        alt: "Front view of smartphone"
+                      - url: "https://cdn.example.com/products/smartphone-back.jpg"
+                        alt: "Back view of smartphone"
+                    specifications:
+                      - name: "Display"
+                        value: "6.7-inch OLED"
+                      - name: "Storage"
+                        value: "128GB"
+                      - name: "Color"
+                        value: "Midnight Black"
+                    rating: 4.3
+                    review_count: 89
+                    tags: ["smartphone", "5G", "premium"]
+                    created_at: "2025-01-15T10:30:00Z"
+                    updated_at: "2025-02-01T14:20:00Z"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Products
+      summary: Update product
+      description: Update an existing product (Admin only)
+      operationId: updateProduct
+      security:
+        - OAuth2: [admin]
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Products
+      summary: Delete product
+      description: Delete a product (Admin only)
+      operationId: deleteProduct
+      security:
+        - OAuth2: [admin]
+      parameters:
+        - $ref: '#/components/parameters/ProductIdParam'
+      responses:
+        '204':
+          description: Product deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # Cart Endpoints
+  /cart:
+    get:
+      tags:
+        - Cart
+      summary: Get shopping cart
+      description: Retrieve current user's shopping cart
+      operationId: getCart
+      security:
+        - OAuth2: [customer]
+      responses:
+        '200':
+          description: Cart retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+              examples:
+                active_cart:
+                  summary: Cart with items
+                  value:
+                    id: "cart_12345"
+                    user_id: "user_001"
+                    items:
+                      - id: "item_001"
+                        product_id: "prod_001"
+                        product_name: "Wireless Bluetooth Headphones"
+                        price: 299.99
+                        quantity: 1
+                        subtotal: 299.99
+                      - id: "item_002"
+                        product_id: "prod_002"
+                        product_name: "Premium Smartphone X"
+                        price: 899.99
+                        quantity: 2
+                        subtotal: 1799.98
+                    subtotal: 2099.97
+                    tax: 168.00
+                    shipping: 15.00
+                    total: 2282.97
+                    currency: "USD"
+                    created_at: "2025-09-05T10:00:00Z"
+                    updated_at: "2025-09-05T11:30:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart/items:
+    post:
+      tags:
+        - Cart
+      summary: Add item to cart
+      description: Add a product to the shopping cart
+      operationId: addToCart
+      security:
+        - OAuth2: [customer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddToCartRequest'
+            examples:
+              add_headphones:
+                summary: Add headphones to cart
+                value:
+                  product_id: "prod_001"
+                  quantity: 1
+      responses:
+        '201':
+          description: Item added to cart successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                insufficient_stock:
+                  summary: Not enough stock
+                  value:
+                    error: "insufficient_stock"
+                    message: "Only 3 items available in stock"
+                    details:
+                      available_quantity: 3
+                      requested_quantity: 5
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /cart/items/{itemId}:
+    put:
+      tags:
+        - Cart
+      summary: Update cart item
+      description: Update quantity of an item in the cart
+      operationId: updateCartItem
+      security:
+        - OAuth2: [customer]
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          description: Cart item ID
+          schema:
+            type: string
+            example: "item_001"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+      responses:
+        '200':
+          description: Cart item updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    delete:
+      tags:
+        - Cart
+      summary: Remove item from cart
+      description: Remove an item from the shopping cart
+      operationId: removeFromCart
+      security:
+        - OAuth2: [customer]
+      parameters:
+        - name: itemId
+          in: path
+          required: true
+          description: Cart item ID
+          schema:
+            type: string
+            example: "item_001"
+      responses:
+        '204':
+          description: Item removed from cart successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # Order Endpoints
+  /orders:
+    get:
+      tags:
+        - Orders
+      summary: List user orders
+      description: Retrieve a list of orders for the authenticated user
+      operationId: listOrders
+      security:
+        - OAuth2: [customer]
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          description: Filter by order status
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+      responses:
+        '200':
+          description: Orders retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    post:
+      tags:
+        - Orders
+      summary: Create order
+      description: |
+        Create a new order from the current cart.
+        
+        **Business Process**: This endpoint handles the checkout process.
+      operationId: createOrder
+      security:
+        - OAuth2: [customer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+            examples:
+              standard_order:
+                summary: Standard order creation
+                value:
+                  shipping_address:
+                    street: "123 Main St"
+                    city: "New York"
+                    state: "NY"
+                    postal_code: "10001"
+                    country: "US"
+                  billing_address:
+                    street: "123 Main St"
+                    city: "New York"
+                    state: "NY"
+                    postal_code: "10001"
+                    country: "US"
+                  payment_method_id: "pm_1234567890"
+                  shipping_method: "standard"
+                  notes: "Please leave at front door"
+      responses:
+        '201':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                new_order:
+                  summary: Successfully created order
+                  value:
+                    id: "order_001"
+                    order_number: "ORD-2025-001234"
+                    status: "pending"
+                    total: 2282.97
+                    currency: "USD"
+                    created_at: "2025-09-05T12:00:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          description: Order validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                empty_cart:
+                  summary: Cart is empty
+                  value:
+                    error: "empty_cart"
+                    message: "Cannot create order with empty cart"
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /orders/{orderId}:
+    get:
+      tags:
+        - Orders
+      summary: Get order details
+      description: Retrieve detailed information about a specific order
+      operationId: getOrder
+      security:
+        - OAuth2: [customer]
+      parameters:
+        - $ref: '#/components/parameters/OrderIdParam'
+      responses:
+        '200':
+          description: Order details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # Customer Endpoints
+  /customers/profile:
+    get:
+      tags:
+        - Customers
+      summary: Get customer profile
+      description: Retrieve authenticated customer's profile information
+      operationId: getCustomerProfile
+      security:
+        - OAuth2: [customer]
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags:
+        - Customers
+      summary: Update customer profile
+      description: Update authenticated customer's profile information
+      operationId: updateCustomerProfile
+      security:
+        - OAuth2: [customer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomerProfileRequest'
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    OAuth2:
+      type: oauth2
+      description: |
+        OAuth 2.0 authentication with role-based access control.
+        
+        **Scopes**:
+        - `customer`: Standard customer operations
+        - `admin`: Administrative operations
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.ecommerce-example.com/oauth/authorize
+          tokenUrl: https://auth.ecommerce-example.com/oauth/token
+          scopes:
+            customer: Customer access
+            admin: Administrative access
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API key for server-to-server authentication
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number for pagination
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+        example: 1
+
+    LimitParam:
+      name: limit
+      in: query
+      description: Number of items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+
+    SortParam:
+      name: sort
+      in: query
+      description: Sort order for results
+      schema:
+        type: string
+        enum: [name_asc, name_desc, price_asc, price_desc, created_asc, created_desc]
+        default: created_desc
+        example: price_asc
+
+    ProductIdParam:
+      name: productId
+      in: path
+      required: true
+      description: Product identifier
+      schema:
+        type: string
+        pattern: '^prod_[a-zA-Z0-9]+$'
+        example: "prod_001"
+
+    OrderIdParam:
+      name: orderId
+      in: path
+      required: true
+      description: Order identifier
+      schema:
+        type: string
+        pattern: '^order_[a-zA-Z0-9]+$'
+        example: "order_001"
+
+  schemas:
+    # Authentication Schemas
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email address
+          example: customer@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          description: User password
+          example: securePassword123
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refresh_token
+      properties:
+        refresh_token:
+          type: string
+          description: Refresh token for getting new access token
+          example: def50200a1b2c3d4e5f6...
+
+    AuthResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+      properties:
+        access_token:
+          type: string
+          description: JWT access token
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        token_type:
+          type: string
+          enum: [Bearer]
+          example: Bearer
+        expires_in:
+          type: integer
+          description: Token expiration time in seconds
+          example: 3600
+        refresh_token:
+          type: string
+          description: Refresh token for renewing access
+          example: def50200a1b2c3d4e5f6...
+        user:
+          $ref: '#/components/schemas/User'
+
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - role
+      properties:
+        id:
+          type: string
+          description: User unique identifier
+          example: "user_12345"
+        email:
+          type: string
+          format: email
+          description: User email address
+          example: customer@example.com
+        role:
+          type: string
+          enum: [customer, admin]
+          description: User role
+          example: customer
+        first_name:
+          type: string
+          description: User first name
+          example: John
+        last_name:
+          type: string
+          description: User last name
+          example: Doe
+
+    # Product Schemas
+    Product:
+      type: object
+      required:
+        - id
+        - name
+        - price
+        - currency
+        - category_id
+      properties:
+        id:
+          type: string
+          description: Product unique identifier
+          example: "prod_001"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Product name
+          example: "Wireless Bluetooth Headphones"
+        description:
+          type: string
+          maxLength: 2000
+          description: Product description
+          example: "High-quality wireless headphones with noise cancellation"
+        price:
+          type: number
+          format: float
+          minimum: 0
+          description: Product price
+          example: 299.99
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Price currency code (ISO 4217)
+          example: "USD"
+        category_id:
+          type: string
+          description: Product category identifier
+          example: "electronics"
+        category_name:
+          type: string
+          description: Product category name
+          example: "Electronics"
+        stock_quantity:
+          type: integer
+          minimum: 0
+          description: Available stock quantity
+          example: 45
+        sku:
+          type: string
+          description: Stock Keeping Unit
+          example: "WBH-001-BLK"
+        weight:
+          type: number
+          format: float
+          minimum: 0
+          description: Product weight in kg
+          example: 0.3
+        dimensions:
+          $ref: '#/components/schemas/Dimensions'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductImage'
+        rating:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 5
+          description: Average product rating
+          example: 4.5
+        review_count:
+          type: integer
+          minimum: 0
+          description: Number of reviews
+          example: 128
+        tags:
+          type: array
+          items:
+            type: string
+          description: Product tags
+          example: ["wireless", "bluetooth", "audio"]
+        created_at:
+          type: string
+          format: date-time
+          description: Product creation timestamp
+          example: "2025-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Product last update timestamp
+          example: "2025-02-01T14:20:00Z"
+
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/Product'
+        - type: object
+          properties:
+            specifications:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductSpecification'
+              description: Detailed product specifications
+
+    ProductSpecification:
+      type: object
+      required:
+        - name
+        - value
+      properties:
+        name:
+          type: string
+          description: Specification name
+          example: "Display"
+        value:
+          type: string
+          description: Specification value
+          example: "6.7-inch OLED"
+
+    ProductImage:
+      type: object
+      required:
+        - url
+        - alt
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Image URL
+          example: "https://cdn.example.com/products/headphones-1.jpg"
+        alt:
+          type: string
+          description: Image alt text
+          example: "Front view of wireless headphones"
+
+    Dimensions:
+      type: object
+      properties:
+        length:
+          type: number
+          format: float
+          minimum: 0
+          description: Length in cm
+          example: 18.5
+        width:
+          type: number
+          format: float
+          minimum: 0
+          description: Width in cm
+          example: 16.2
+        height:
+          type: number
+          format: float
+          minimum: 0
+          description: Height in cm
+          example: 7.8
+
+    CreateProductRequest:
+      type: object
+      required:
+        - name
+        - price
+        - currency
+        - category_id
+        - stock_quantity
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Product name
+          example: "Smart Fitness Watch"
+        description:
+          type: string
+          maxLength: 2000
+          description: Product description
+          example: "Advanced fitness tracker with heart rate monitoring"
+        price:
+          type: number
+          format: float
+          minimum: 0
+          description: Product price
+          example: 199.99
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Price currency code
+          example: "USD"
+        category_id:
+          type: string
+          description: Product category identifier
+          example: "electronics"
+        stock_quantity:
+          type: integer
+          minimum: 0
+          description: Initial stock quantity
+          example: 100
+        sku:
+          type: string
+          description: Stock Keeping Unit
+          example: "SFW-001"
+        weight:
+          type: number
+          format: float
+          minimum: 0
+          description: Product weight in kg
+          example: 0.05
+        dimensions:
+          $ref: '#/components/schemas/Dimensions'
+        tags:
+          type: array
+          items:
+            type: string
+          description: Product tags
+          example: ["fitness", "wearable", "smart"]
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        price:
+          type: number
+          format: float
+          minimum: 0
+        stock_quantity:
+          type: integer
+          minimum: 0
+        weight:
+          type: number
+          format: float
+          minimum: 0
+        dimensions:
+          $ref: '#/components/schemas/Dimensions'
+        tags:
+          type: array
+          items:
+            type: string
+
+    ProductListResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        pagination:
+          $ref: '#/components/schemas/PaginationInfo'
+
+    # Cart Schemas
+    Cart:
+      type: object
+      required:
+        - id
+        - user_id
+        - items
+        - subtotal
+        - total
+        - currency
+      properties:
+        id:
+          type: string
+          description: Cart unique identifier
+          example: "cart_12345"
+        user_id:
+          type: string
+          description: User identifier
+          example: "user_001"
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        subtotal:
+          type: number
+          format: float
+          minimum: 0
+          description: Subtotal before tax and shipping
+          example: 2099.97
+        tax:
+          type: number
+          format: float
+          minimum: 0
+          description: Tax amount
+          example: 168.00
+        shipping:
+          type: number
+          format: float
+          minimum: 0
+          description: Shipping cost
+          example: 15.00
+        total:
+          type: number
+          format: float
+          minimum: 0
+          description: Total amount including tax and shipping
+          example: 2282.97
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Currency code
+          example: "USD"
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-09-05T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-09-05T11:30:00Z"
+
+    CartItem:
+      type: object
+      required:
+        - id
+        - product_id
+        - product_name
+        - price
+        - quantity
+        - subtotal
+      properties:
+        id:
+          type: string
+          description: Cart item identifier
+          example: "item_001"
+        product_id:
+          type: string
+          description: Product identifier
+          example: "prod_001"
+        product_name:
+          type: string
+          description: Product name
+          example: "Wireless Bluetooth Headphones"
+        price:
+          type: number
+          format: float
+          minimum: 0
+          description: Unit price
+          example: 299.99
+        quantity:
+          type: integer
+          minimum: 1
+          description: Item quantity
+          example: 1
+        subtotal:
+          type: number
+          format: float
+          minimum: 0
+          description: Line item subtotal
+          example: 299.99
+
+    AddToCartRequest:
+      type: object
+      required:
+        - product_id
+        - quantity
+      properties:
+        product_id:
+          type: string
+          description: Product identifier to add
+          example: "prod_001"
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: Quantity to add
+          example: 1
+
+    UpdateCartItemRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: New quantity
+          example: 2
+
+    # Order Schemas
+    Order:
+      type: object
+      required:
+        - id
+        - order_number
+        - user_id
+        - status
+        - total
+        - currency
+      properties:
+        id:
+          type: string
+          description: Order unique identifier
+          example: "order_001"
+        order_number:
+          type: string
+          description: Human-readable order number
+          example: "ORD-2025-001234"
+        user_id:
+          type: string
+          description: Customer identifier
+          example: "user_001"
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        subtotal:
+          type: number
+          format: float
+          minimum: 0
+          example: 2099.97
+        tax:
+          type: number
+          format: float
+          minimum: 0
+          example: 168.00
+        shipping:
+          type: number
+          format: float
+          minimum: 0
+          example: 15.00
+        total:
+          type: number
+          format: float
+          minimum: 0
+          description: Total order amount
+          example: 2282.97
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Currency code
+          example: "USD"
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+        billing_address:
+          $ref: '#/components/schemas/Address'
+        created_at:
+          type: string
+          format: date-time
+          example: "2025-09-05T12:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-09-05T12:00:00Z"
+
+    OrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/Order'
+        - type: object
+          properties:
+            payment_method:
+              $ref: '#/components/schemas/PaymentMethod'
+            shipping_method:
+              $ref: '#/components/schemas/ShippingMethod'
+            tracking_number:
+              type: string
+              description: Shipping tracking number
+              example: "1Z999AA1234567890"
+            notes:
+              type: string
+              description: Customer notes
+              example: "Please leave at front door"
+
+    OrderStatus:
+      type: string
+      enum:
+        - pending
+        - confirmed
+        - processing
+        - shipped
+        - delivered
+        - cancelled
+        - refunded
+      description: Order status
+      example: pending
+
+    OrderItem:
+      type: object
+      required:
+        - id
+        - product_id
+        - product_name
+        - price
+        - quantity
+        - subtotal
+      properties:
+        id:
+          type: string
+          description: Order item identifier
+          example: "oi_001"
+        product_id:
+          type: string
+          description: Product identifier
+          example: "prod_001"
+        product_name:
+          type: string
+          description: Product name at time of order
+          example: "Wireless Bluetooth Headphones"
+        price:
+          type: number
+          format: float
+          minimum: 0
+          description: Unit price at time of order
+          example: 299.99
+        quantity:
+          type: integer
+          minimum: 1
+          description: Ordered quantity
+          example: 1
+        subtotal:
+          type: number
+          format: float
+          minimum: 0
+          description: Line item subtotal
+          example: 299.99
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - shipping_address
+        - billing_address
+        - payment_method_id
+        - shipping_method
+      properties:
+        shipping_address:
+          $ref: '#/components/schemas/Address'
+        billing_address:
+          $ref: '#/components/schemas/Address'
+        payment_method_id:
+          type: string
+          description: Payment method identifier
+          example: "pm_1234567890"
+        shipping_method:
+          type: string
+          enum: [standard, express, overnight]
+          description: Shipping method
+          example: "standard"
+        notes:
+          type: string
+          maxLength: 500
+          description: Customer notes
+          example: "Please leave at front door"
+
+    OrderListResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        pagination:
+          $ref: '#/components/schemas/PaginationInfo'
+
+    # Customer Schemas
+    CustomerProfile:
+      type: object
+      required:
+        - id
+        - email
+        - first_name
+        - last_name
+      properties:
+        id:
+          type: string
+          description: Customer identifier
+          example: "user_001"
+        email:
+          type: string
+          format: email
+          description: Customer email
+          example: customer@example.com
+        first_name:
+          type: string
+          description: Customer first name
+          example: "John"
+        last_name:
+          type: string
+          description: Customer last name
+          example: "Doe"
+        phone:
+          type: string
+          description: Customer phone number
+          example: "+1-555-123-4567"
+        date_of_birth:
+          type: string
+          format: date
+          description: Customer date of birth
+          example: "1990-05-15"
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Address'
+        preferences:
+          $ref: '#/components/schemas/CustomerPreferences'
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2025-09-05T14:20:00Z"
+
+    UpdateCustomerProfileRequest:
+      type: object
+      properties:
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        phone:
+          type: string
+          pattern: '^\+?[1-9]\d{1,14}$'
+        date_of_birth:
+          type: string
+          format: date
+        preferences:
+          $ref: '#/components/schemas/CustomerPreferences'
+
+    CustomerPreferences:
+      type: object
+      properties:
+        newsletter_subscription:
+          type: boolean
+          description: Newsletter subscription preference
+          example: true
+        marketing_emails:
+          type: boolean
+          description: Marketing emails preference
+          example: false
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          description: Preferred currency
+          example: "USD"
+        language:
+          type: string
+          pattern: '^[a-z]{2}$'
+          description: Preferred language
+          example: "en"
+
+    # Shared Schemas
+    Address:
+      type: object
+      required:
+        - street
+        - city
+        - country
+      properties:
+        id:
+          type: string
+          description: Address identifier
+          example: "addr_001"
+        street:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Street address
+          example: "123 Main St"
+        street2:
+          type: string
+          maxLength: 200
+          description: Additional address line
+          example: "Apt 4B"
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: City name
+          example: "New York"
+        state:
+          type: string
+          maxLength: 100
+          description: State or province
+          example: "NY"
+        postal_code:
+          type: string
+          maxLength: 20
+          description: Postal code
+          example: "10001"
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: Country code (ISO 3166-1 alpha-2)
+          example: "US"
+
+    PaymentMethod:
+      type: object
+      required:
+        - id
+        - type
+      properties:
+        id:
+          type: string
+          description: Payment method identifier
+          example: "pm_1234567890"
+        type:
+          type: string
+          enum: [credit_card, debit_card, paypal, apple_pay, google_pay]
+          description: Payment method type
+          example: "credit_card"
+        last_four:
+          type: string
+          pattern: '^\d{4}$'
+          description: Last four digits (for cards)
+          example: "4242"
+        brand:
+          type: string
+          description: Card brand (for cards)
+          example: "visa"
+        expires_at:
+          type: string
+          format: date
+          description: Expiration date (for cards)
+          example: "2028-12-31"
+
+    ShippingMethod:
+      type: object
+      required:
+        - id
+        - name
+        - cost
+        - estimated_days
+      properties:
+        id:
+          type: string
+          description: Shipping method identifier
+          example: "standard"
+        name:
+          type: string
+          description: Shipping method name
+          example: "Standard Shipping"
+        cost:
+          type: number
+          format: float
+          minimum: 0
+          description: Shipping cost
+          example: 15.00
+        estimated_days:
+          type: integer
+          minimum: 1
+          description: Estimated delivery days
+          example: 5
+
+    PaginationInfo:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - has_next
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          description: Items per page
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          description: Total number of items
+          example: 150
+        has_next:
+          type: boolean
+          description: Whether there are more pages
+          example: true
+        has_previous:
+          type: boolean
+          description: Whether there are previous pages
+          example: false
+
+    # Error Schemas
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Error code
+          example: "validation_failed"
+        message:
+          type: string
+          description: Human-readable error message
+          example: "The provided data is invalid"
+        details:
+          type: object
+          description: Additional error details
+          additionalProperties: true
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+          example: "2025-09-05T12:00:00Z"
+        request_id:
+          type: string
+          description: Request identifier for tracking
+          example: "req_abc123def456"
+
+  responses:
+    BadRequest:
+      description: Bad request - invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            validation_error:
+              summary: Validation error
+              value:
+                error: "validation_failed"
+                message: "The provided data is invalid"
+                details:
+                  field_errors:
+                    email: "Invalid email format"
+                    password: "Password must be at least 8 characters"
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
+
+    Unauthorized:
+      description: Unauthorized - authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missing_token:
+              summary: Missing authentication token
+              value:
+                error: "unauthorized"
+                message: "Authentication token is required"
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
+
+    Forbidden:
+      description: Forbidden - insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            insufficient_permissions:
+              summary: Insufficient permissions
+              value:
+                error: "forbidden"
+                message: "You do not have permission to perform this action"
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            product_not_found:
+              summary: Product not found
+              value:
+                error: "not_found"
+                message: "Product with ID 'prod_999' not found"
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
+
+    TooManyRequests:
+      description: Too many requests - rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            rate_limit:
+              summary: Rate limit exceeded
+              value:
+                error: "rate_limit_exceeded"
+                message: "Too many requests. Please try again later."
+                details:
+                  retry_after: 60
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            server_error:
+              summary: Internal server error
+              value:
+                error: "internal_server_error"
+                message: "An unexpected error occurred. Please try again later."
+                timestamp: "2025-09-05T12:00:00Z"
+                request_id: "req_abc123def456"
